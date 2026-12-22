@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { getStatus } from '../domain/booking-rules';
+import { getStatus, MIN_DURATION } from '../domain/booking-rules';
 import { getDayTimeline, suggestRange } from '../domain/slots';
 import { parseTime } from '../domain/time';
 import type { Booking, BookingStatus, TimeRange } from '../domain/types';
@@ -16,6 +16,8 @@ interface Props {
   date: string;
   now: Date;
   bookings: Booking[];
+  /** Идёт сохранение формы: действия временно недоступны. */
+  busy: boolean;
   deletingId?: string;
   deleteError?: { id: string; message: string };
   onPick: (range: TimeRange) => void;
@@ -24,8 +26,8 @@ interface Props {
 }
 
 // Высота блока пропорциональна длительности (min-height, чтобы текст всегда помещался).
-const duration = ({ start, end }: TimeRange) =>
-  ({ '--minutes': (parseTime(end) ?? 0) - (parseTime(start) ?? 0) }) as CSSProperties;
+const minutes = ({ start, end }: TimeRange) => (parseTime(end) ?? 0) - (parseTime(start) ?? 0);
+const duration = (range: TimeRange) => ({ '--minutes': minutes(range) }) as CSSProperties;
 
 export function Timeline({ date, now, bookings, ...actions }: Props) {
   return (
@@ -40,12 +42,20 @@ export function Timeline({ date, now, bookings, ...actions }: Props) {
         return (
           <li key={`free-${item.start}`} style={duration(item)}>
             {suggestion ? (
-              <button type="button" className={styles.free} onClick={() => actions.onPick(suggestion)}>
+              <button
+                type="button"
+                className={styles.free}
+                aria-disabled={actions.busy}
+                onClick={() => actions.onPick(suggestion)}
+              >
                 <span>Свободно {formatRange(item)}</span>
                 <span className={styles.hint}>Забронировать с {suggestion.start}</span>
               </button>
             ) : (
-              <p className={styles.closed}>Свободно {formatRange(item)}, забронировать нельзя</p>
+              <p className={styles.closed}>
+                Свободно {formatRange(item)}, забронировать нельзя:{' '}
+                {minutes(item) < MIN_DURATION ? 'меньше 30 минут' : 'время прошло'}
+              </p>
             )}
           </li>
         );
@@ -54,11 +64,11 @@ export function Timeline({ date, now, bookings, ...actions }: Props) {
   );
 }
 
-type ItemProps = Pick<Props, 'now' | 'deletingId' | 'deleteError' | 'onEdit' | 'onDelete'> & {
+type ItemProps = Pick<Props, 'now' | 'busy' | 'deletingId' | 'deleteError' | 'onEdit' | 'onDelete'> & {
   booking: Booking;
 };
 
-function BookingItem({ booking, now, deletingId, deleteError, onEdit, onDelete }: ItemProps) {
+function BookingItem({ booking, now, busy, deletingId, deleteError, onEdit, onDelete }: ItemProps) {
   const status = getStatus(booking, now);
   const range = formatRange(booking);
   const deleting = deletingId === booking.id;
@@ -74,6 +84,7 @@ function BookingItem({ booking, now, deletingId, deleteError, onEdit, onDelete }
           <button
             type="button"
             aria-label={`${status === 'ongoing' ? 'Изменить конец' : 'Изменить'} брони ${range}`}
+            aria-disabled={busy}
             onClick={() => onEdit(booking)}
           >
             {status === 'ongoing' ? 'Изменить конец' : 'Изменить'}
@@ -82,7 +93,7 @@ function BookingItem({ booking, now, deletingId, deleteError, onEdit, onDelete }
             type="button"
             data-variant="danger"
             aria-label={`Удалить бронь ${range}`}
-            disabled={deleting}
+            aria-disabled={busy || deleting}
             onClick={() => onDelete(booking)}
           >
             {deleting ? 'Удаляем…' : 'Удалить'}

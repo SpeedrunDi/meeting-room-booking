@@ -6,13 +6,15 @@ import { addDays, formatLongDate } from './format';
 interface Props {
   date: string;
   today: string;
+  /** Идёт сохранение: дату не сменить, но фокус на кнопках остаётся. */
+  busy: boolean;
   onChange: (date: string) => void;
 }
 
 // Пока год набирают с клавиатуры, input отдаёт «0002-…»: такие значения не применяем.
 const EARLIEST = '2000-01-01';
 
-export function DatePicker({ date, today, onChange }: Props) {
+export function DatePicker({ date, today, busy, onChange }: Props) {
   const [text, setText] = useState(date);
   const [shownDate, setShownDate] = useState(date);
   if (date !== shownDate) {
@@ -36,19 +38,20 @@ export function DatePicker({ date, today, onChange }: Props) {
         Дата
         <input
           type="date"
+          readOnly={busy}
           value={text}
           onChange={(event) => handleInput(event.target.value)}
           onBlur={() => setText(date)}
         />
       </label>
       <div className={styles.buttons}>
-        <button type="button" onClick={() => onChange(addDays(date, -1))}>
+        <button type="button" aria-disabled={busy} onClick={() => onChange(addDays(date, -1))}>
           Предыдущий день
         </button>
-        <button type="button" onClick={() => onChange(today)}>
+        <button type="button" aria-disabled={busy} onClick={() => onChange(today)}>
           Сегодня
         </button>
-        <button type="button" onClick={() => onChange(addDays(date, 1))}>
+        <button type="button" aria-disabled={busy} onClick={() => onChange(addDays(date, 1))}>
           Следующий день
         </button>
       </div>

@@ -12,6 +12,15 @@ export interface Confirmation {
 export function ConfirmDialog(props: Confirmation & { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const answered = useRef(false);
+
+  // Сначала close(), пока dialog в документе: иначе браузер не вернёт фокус.
+  const answer = (action?: () => void) => {
+    answered.current = true;
+    ref.current?.close();
+    props.onClose();
+    action?.();
+  };
 
   useEffect(() => {
     const dialog = ref.current;
@@ -25,24 +34,22 @@ export function ConfirmDialog(props: Confirmation & { onClose: () => void }) {
       ref={ref}
       className={styles.dialog}
       aria-labelledby={titleId}
-      // Закрытие по Esc. Проверка open отсекает событие от повторного запуска эффекта в StrictMode.
+      // Закрытие по Esc. Событие close асинхронно: от кнопок оно уже обработано, а после
+      // повторного запуска эффекта в StrictMode диалог снова открыт.
       onClose={() => {
-        if (!ref.current?.open) props.onClose();
+        if (!answered.current && !ref.current?.open) props.onClose();
       }}
     >
       <h2 id={titleId}>{props.title}</h2>
       <p>{props.text}</p>
       <div className={styles.actions}>
-        <button type="button" onClick={props.onClose}>
+        <button type="button" onClick={() => answer()}>
           {props.cancelLabel}
         </button>
         <button
           type="button"
           data-variant="primary"
-          onClick={() => {
-            props.onClose();
-            props.onConfirm();
-          }}
+          onClick={() => answer(props.onConfirm)}
         >
           {props.confirmLabel}
         </button>

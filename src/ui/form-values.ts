@@ -3,6 +3,7 @@ import { findConflicts, validateCreate, validateUpdate, getStatus } from '../dom
 import type { TimeOption } from '../domain/slots';
 import { parseTime } from '../domain/time';
 import type { Booking, BookingDraft, ValidationError } from '../domain/types';
+import { conflictSummary } from './submit-errors';
 
 export interface FormValues {
   start: string;
@@ -46,15 +47,19 @@ export function createResolver(
     const errors: ValidationError[] = editing
       ? validateUpdate(editing, draft, now)
       : validateCreate(draft, now);
-    const busy = errors.length === 0 && findConflicts(draft, bookings, editing?.id).length > 0;
+    const conflicts = errors.length === 0 ? findConflicts(draft, bookings, editing?.id) : [];
 
-    if (errors.length === 0 && !busy) return { values, errors: {} };
+    if (errors.length === 0 && conflicts.length === 0) return { values, errors: {} };
 
     const result: Partial<Record<keyof FormValues, { type: string; message: string }>> = {};
-    if (busy) result.form = { type: 'BUSY', message: 'Это время уже занято' };
+    if (conflicts.length > 0) {
+      const message = `${conflictSummary(conflicts)}. Выберите другое время`;
+      result.form = { type: 'BUSY', message };
+    }
     for (const { code, field, message } of errors) {
       const name = field === 'date' ? 'form' : field;
-      result[name] ??= { type: code, message };
+      const empty = code === 'INVALID_TIME' && (name === 'start' || name === 'end') && !draft[name];
+      result[name] ??= { type: code, message: empty ? 'Укажите время' : message };
     }
     return { values: {}, errors: result };
   };

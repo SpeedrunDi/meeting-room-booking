@@ -89,12 +89,19 @@ button {
   cursor: pointer;
 }
 
-button:disabled,
-input:disabled,
-input:read-only,
-select:disabled {
+button[aria-disabled='true'] {
   cursor: default;
-  opacity: 0.7;
+  opacity: 0.85;
+}
+
+/* Заблокированные значения остаются читаемыми: отличаются рамкой и фоном, а не бледностью. */
+input[readonly],
+select:disabled {
+  border-style: dashed;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: default;
+  opacity: 1;
 }
 
 button[data-variant='primary'] {

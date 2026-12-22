@@ -14,7 +14,8 @@
 
 .times {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* Две колонки, только если в каждую помещается «14:00 — занято», иначе друг под другом. */
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
   align-items: start;
   gap: var(--gap);
 }
@@ -28,6 +29,18 @@
 .error {
   color: var(--danger);
   font-size: 0.875rem;
+}
+
+.notice:empty {
+  margin-top: calc(-1 * var(--gap));
+}
+
+.formError {
+  padding: 0.75rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .actions {

@@ -50,7 +50,8 @@ function parseJson<T>(text: string, schema: z.ZodType<T>): T | undefined {
 }
 
 function unknownError(status: number): ApiError {
-  return new ApiError({ kind: 'unknown', status }, UNKNOWN_MESSAGE);
+  const message = status >= 500 ? 'Ошибка сервера. Попробуйте ещё раз' : UNKNOWN_MESSAGE;
+  return new ApiError({ kind: 'unknown', status }, message);
 }
 
 function toApiError({ status, text }: RawResponse): ApiError {
