@@ -1,0 +1,32 @@
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem var(--gap);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  width: 12rem;
+  color: var(--muted);
+}
+
+.field input {
+  color: var(--ink);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.long {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+.long::first-letter {
+  text-transform: uppercase;
+}

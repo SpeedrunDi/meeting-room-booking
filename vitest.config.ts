@@ -6,7 +6,8 @@ process.env.TZ = 'Asia/Bishkek';
 
 export default defineConfig({
   test: {
-    environment: 'jsdom',
+    // jsdom нужен не всем: такие файлы объявляют его комментарием @vitest-environment.
+    environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
   },
 });

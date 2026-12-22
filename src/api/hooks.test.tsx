@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
@@ -46,7 +47,8 @@ describe('хуки', () => {
   it.each([
     ['409', () => error(409), ['GET', 'POST', 'GET']],
     ['сетевой ошибки', () => HttpResponse.error(), ['GET', 'POST', 'GET']],
-    ['500', () => error(500), ['GET', 'POST']],
+    ['500', () => error(500), ['GET', 'POST', 'GET']],
+    ['422', () => error(422), ['GET', 'POST', 'GET']],
   ])('запросы после %s', async (_name, respond, expected) => {
     server.use(
       http.get('*/api/bookings', () => HttpResponse.json([])),

@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BookingDraft } from '../domain/types';
-import { ApiError } from './api-error';
 import { createBooking, deleteBooking, getBookings, updateBooking } from './client';
 
 export const bookingsKey = (date: string) => ['bookings', date] as const;
@@ -12,22 +11,17 @@ export function useBookings(date: string) {
   });
 }
 
-/** Список устарел после успеха, 409, 404 и когда из-за сети результат неизвестен. */
+/** После любой мутации список мог измениться: при ошибке результат неизвестен или кэш устарел. */
 function useRefreshList() {
   const queryClient = useQueryClient();
-  return (date: string, error: Error | null) => {
-    const stale =
-      !error ||
-      (error instanceof ApiError && ['conflict', 'notFound', 'network'].includes(error.info.kind));
-    return stale ? queryClient.invalidateQueries({ queryKey: bookingsKey(date) }) : undefined;
-  };
+  return (date: string) => queryClient.invalidateQueries({ queryKey: bookingsKey(date) });
 }
 
 export function useCreateBooking() {
   const refresh = useRefreshList();
   return useMutation({
     mutationFn: (draft: BookingDraft) => createBooking(draft),
-    onSettled: (_data, error, draft) => refresh(draft.date, error),
+    onSettled: (_data, _error, draft) => refresh(draft.date),
   });
 }
 
@@ -36,7 +30,7 @@ export function useUpdateBooking() {
   return useMutation({
     mutationFn: ({ id, changes }: { id: string; date: string; changes: Partial<BookingDraft> }) =>
       updateBooking(id, changes),
-    onSettled: (_data, error, { date }) => refresh(date, error),
+    onSettled: (_data, _error, { date }) => refresh(date),
   });
 }
 
@@ -44,6 +38,6 @@ export function useDeleteBooking() {
   const refresh = useRefreshList();
   return useMutation({
     mutationFn: ({ id }: { id: string; date: string }) => deleteBooking(id),
-    onSettled: (_data, error, { date }) => refresh(date, error),
+    onSettled: (_data, _error, { date }) => refresh(date),
   });
 }
