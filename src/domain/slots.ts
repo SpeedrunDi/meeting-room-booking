@@ -83,7 +83,8 @@ export function getDayTimeline(date: string, bookings: readonly Booking[]): Time
   for (const booking of ofDay) {
     addFree(booking.start);
     items.push({ kind: 'booking', booking });
-    freeFrom = booking.end;
+    // Максимум: при пересекающихся бронях от сервера конец не должен уходить назад.
+    if (booking.end > freeFrom) freeFrom = booking.end;
   }
   addFree(dayEnd);
   return items;

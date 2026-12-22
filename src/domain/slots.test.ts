@@ -125,6 +125,15 @@ describe('лента дня', () => {
     ]);
   });
 
+  it('пересекающиеся брони не создают ложный свободный промежуток', () => {
+    const outer = booking('10:00', '12:00');
+    const inner = booking('10:30', '11:00', TODAY, 'b');
+    expect(getDayTimeline(TODAY, [outer, inner]).filter((item) => item.kind === 'free')).toEqual([
+      { kind: 'free', start: '09:00', end: '10:00' },
+      { kind: 'free', start: '12:00', end: '18:00' },
+    ]);
+  });
+
   it('пустой день — один свободный промежуток', () => {
     expect(getDayTimeline(TODAY, [])).toEqual([{ kind: 'free', start: '09:00', end: '18:00' }]);
   });
