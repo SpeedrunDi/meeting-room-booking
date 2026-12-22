@@ -29,6 +29,8 @@ export interface BookingFormProps {
   headingRef: RefObject<HTMLHeadingElement | null>;
   onValuesChange: (values: FormValues, base: FormValues) => void;
   onSavingChange: (saving: boolean) => void;
+  /** Любая новая отправка, даже не прошедшая проверку полей. */
+  onSubmitAttempt: () => void;
   onSaved: (message: string) => void;
   onCancel: () => void;
 }
@@ -161,6 +163,7 @@ export function BookingForm({ headingRef, ...props }: BookingFormProps) {
         event.preventDefault();
         // Ref, а не только isSubmitting: повтор не должен пройти до перерисовки.
         if (sending.current || loading) return;
+        props.onSubmitAttempt();
         sending.current = true;
         void handleSubmit(save)(event).finally(() => {
           sending.current = false;

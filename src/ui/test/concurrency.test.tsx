@@ -48,10 +48,10 @@ describe('удаление, пока пользователь занят дру�
     addOther();
     const release = holdResponses('delete');
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.type(titleInput(), ' 2');
     await startDeleting(user, '15:00–16:00');
-    await user.click(button('Изменить брони 16:30–17:00'));
+    await user.click(button('Изменить бронь 16:30–17:00'));
     release();
     await screen.findByText('Бронь удалена: 15:00–16:00');
 
@@ -97,7 +97,7 @@ describe('удаление, пока пользователь занят дру�
     addOther();
     const release = holdResponses('delete');
     const { user } = await open();
-    await user.click(button('Изменить брони 16:30–17:00'));
+    await user.click(button('Изменить бронь 16:30–17:00'));
     await user.type(titleInput(), ' 2');
     await startDeleting(user, '15:00–16:00');
     await user.click(button('Следующий день'));
@@ -110,7 +110,7 @@ describe('удаление, пока пользователь занят дру�
   it('форма удалённой брони закрылась под фокусом: фокус на заголовке формы', async () => {
     const release = holdResponses('delete');
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await startDeleting(user, '15:00–16:00');
     await user.click(titleInput());
     release();
@@ -167,7 +167,7 @@ describe('бронь изменили извне', () => {
 
   it('сообщение об успехе называет сохранённое время, а не черновик', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.selectOptions(endSelect(), '16:30');
     change('u', { start: '15:15' });
     await user.click(button('Сохранить'));
@@ -191,7 +191,7 @@ describe('правка отправляет только изменённое', 
   it('чужое изменение названия не затирается', async () => {
     const bodies = captureChanges();
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.selectOptions(endSelect(), '16:30');
     change('u', { title: 'Переименовано' });
     await user.click(button('Сохранить'));
@@ -202,7 +202,7 @@ describe('правка отправляет только изменённое', 
 
   it('нетронутые поля показывают свежие значения и не считаются правкой', async () => {
     const { user, client } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     change('u', { title: 'Переименовано', end: '16:15' });
     await act(() => client.invalidateQueries());
     await waitFor(() => expect(titleInput()).toHaveValue('Переименовано'));
@@ -213,7 +213,7 @@ describe('правка отправляет только изменённое', 
 
   it('изменённое поле не заменяется свежим', async () => {
     const { user, client } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.clear(titleInput());
     change('u', { title: 'Переименовано', start: '15:15' });
     await act(() => client.invalidateQueries());

@@ -21,7 +21,7 @@ setupAppEnvironment();
 describe('правка и удаление', () => {
   it('правка предстоящей брони', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.selectOptions(endSelect(), '16:30');
     await user.clear(titleInput());
     await user.click(button('Сохранить'));
@@ -68,7 +68,7 @@ describe('правка и удаление', () => {
 
   it('смена даты с несохранённой правкой требует подтверждения', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.type(titleInput(), ' 2');
     await user.click(button('Следующий день'));
     await user.click(within(dialog()).getByRole('button', { name: 'Продолжить правку' }));
@@ -82,7 +82,7 @@ describe('правка и удаление', () => {
 
   it('без изменений дата меняется сразу', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.click(button('Следующий день'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Новая бронь' })).toBeInTheDocument();

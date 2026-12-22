@@ -167,6 +167,7 @@ export function App({ demoPanel }: { demoPanel?: ReactNode }) {
             focusOnOpen={session.focusOnOpen}
             onValuesChange={form.rememberValues}
             onSavingChange={setSaving}
+            onSubmitAttempt={() => setNotice('')}
             onSaved={(message) => {
               openEmpty();
               setNotice(message);

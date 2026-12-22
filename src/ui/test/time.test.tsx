@@ -18,7 +18,7 @@ setupAppEnvironment();
 describe('время идёт при открытой форме', () => {
   it('бронь началась: начало и название возвращены с пояснением', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.selectOptions(startSelect(), '15:30');
     await user.type(titleInput(), ' 2');
     startSelect().focus();
@@ -40,7 +40,7 @@ describe('время идёт при открытой форме', () => {
 
   it('без изменений начала и названия пояснение обычное', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     passTime(15, 5);
     expect(screen.getByText(/Бронь уже идёт/)).toBeInTheDocument();
     expect(screen.queryByText(/возвращены/)).not.toBeInTheDocument();

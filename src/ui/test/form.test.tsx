@@ -35,7 +35,7 @@ describe('форма', () => {
     await user.type(titleInput(), 'Ретро');
     await user.click(button('Забронировать'));
     expect(await screen.findByText('Бронь создана: 16:00–16:30')).toBeInTheDocument();
-    expect(button('Изменить брони 16:00–16:30')).toBeInTheDocument();
+    expect(button('Изменить бронь 16:00–16:30')).toBeInTheDocument();
     expect(titleInput()).toHaveValue('');
   });
 
@@ -81,6 +81,28 @@ describe('форма', () => {
     release();
     await screen.findByText('Бронь создана: 16:00–16:30');
     expect(sent('POST')).toHaveLength(1);
+  });
+
+  it.each([
+    ['не прошла проверку полей', false, 'Укажите время'],
+    ['получила 409', true, /Время занято/],
+  ])('сообщение об успехе исчезает, если следующая отправка %s', async (_name, conflict, error) => {
+    const { user } = await open();
+    await user.selectOptions(startSelect(), '16:00');
+    await user.click(button('Забронировать'));
+    const success = await screen.findByText('Бронь создана: 16:00–16:30');
+    expect(success).toHaveRole('status');
+
+    if (conflict) {
+      setDemoState({ simulateConflict: true });
+      await user.selectOptions(startSelect(), '17:00');
+    }
+    await user.click(button('Забронировать'));
+    expect((await screen.findAllByText(error)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Бронь создана/)).not.toBeInTheDocument();
+    // Область остаётся в DOM: очищается только текст.
+    expect(success).toBeInTheDocument();
+    expect(success).toBeEmptyDOMElement();
   });
 
   it('после 500 данные остаются, кнопка снова активна', async () => {

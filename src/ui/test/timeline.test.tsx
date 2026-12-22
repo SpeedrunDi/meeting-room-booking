@@ -25,7 +25,7 @@ describe('лента дня', () => {
     expect(items[0]).toHaveTextContent('Без названия');
     expect(within(items[0]!).queryByRole('button')).not.toBeInTheDocument();
     expect(button('Изменить конец брони 12:00–13:00')).toBeInTheDocument();
-    expect(button('Изменить брони 15:00–16:00')).toBeInTheDocument();
+    expect(button('Изменить бронь 15:00–16:00')).toBeInTheDocument();
     expect(screen.getByText('Свободно 10:00–12:00, забронировать нельзя: время прошло')).toBeInTheDocument();
   });
 

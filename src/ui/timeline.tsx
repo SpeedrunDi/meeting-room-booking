@@ -83,7 +83,7 @@ function BookingItem({ booking, now, busy, deletingId, deleteError, onEdit, onDe
         <div className={styles.actions}>
           <button
             type="button"
-            aria-label={`${status === 'ongoing' ? 'Изменить конец' : 'Изменить'} брони ${range}`}
+            aria-label={`${status === 'ongoing' ? 'Изменить конец брони' : 'Изменить бронь'} ${range}`}
             aria-disabled={busy}
             onClick={() => onEdit(booking)}
           >

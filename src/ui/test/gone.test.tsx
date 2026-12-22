@@ -23,7 +23,7 @@ const titles = () => bookingStore.read().map((booking) => booking.title);
 describe('бронь удалена, пока её правили', () => {
   it('404 при сохранении: ввод остаётся, можно сохранить как новую', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.type(titleInput(), ' 2');
     removeFromStore('u');
     await user.click(button('Сохранить'));
@@ -54,7 +54,7 @@ describe('бронь удалена, пока её правили', () => {
 
   it('пропала при фоновом обновлении: сообщение до отправки', async () => {
     const { user, client } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     removeFromStore('u');
     await act(() => client.invalidateQueries());
     expect(await screen.findByRole('alert')).toHaveTextContent(GONE);
@@ -77,7 +77,7 @@ describe('бронь удалена, пока её правили', () => {
 
   it('удаление своей рукой не выглядит пропажей', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.click(button('Удалить бронь 15:00–16:00'));
     await user.click(within(dialog()).getByRole('button', { name: 'Удалить' }));
     expect(await screen.findByText('Бронь удалена: 15:00–16:00')).toBeInTheDocument();

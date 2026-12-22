@@ -32,7 +32,7 @@ describe('фокус после диалога', () => {
 
   it('«Продолжить правку» возвращает фокус туда, где он был', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.type(titleInput(), ' 2');
     await user.click(button('Следующий день'));
     await user.click(inDialog('Продолжить правку'));

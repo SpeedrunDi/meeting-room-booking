@@ -33,7 +33,7 @@ describe('управление', () => {
 
   it('«Отменить правку» возвращает пустую форму и фокус на заголовок', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.type(titleInput(), ' 2');
     await user.click(button('Отменить правку'));
     expect(heading('Новая бронь')).toHaveFocus();
@@ -75,7 +75,7 @@ describe('переключатели демо-панели', () => {
     const { user } = await open();
     await openPanel(user);
     await user.click(conflictBox());
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.selectOptions(endSelect(), '15:45');
     await user.click(button('Сохранить'));
     expect(await screen.findByText(/Изменения сохранены/)).toBeInTheDocument();

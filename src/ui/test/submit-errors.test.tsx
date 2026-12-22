@@ -48,7 +48,7 @@ describe('409', () => {
 
   it('при правке', async () => {
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.selectOptions(endSelect(), '16:30');
     setDemoState({ simulateConflict: true });
     await user.click(button('Сохранить'));
@@ -152,7 +152,7 @@ describe('во время отправки', () => {
   it('нельзя уйти из сеанса, кнопки не теряют фокус', async () => {
     const release = holdResponses('patch');
     const { user } = await open();
-    await user.click(button('Изменить брони 15:00–16:00'));
+    await user.click(button('Изменить бронь 15:00–16:00'));
     await user.click(button('Сохранить'));
     expect(button('Сохраняем…')).toHaveFocus();
     await user.click(button('Отменить правку'));
