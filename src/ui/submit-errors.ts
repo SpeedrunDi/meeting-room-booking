@@ -1,6 +1,6 @@
 import { ApiError } from '../api/api-error';
 import type { Booking } from '../domain/types';
-import { formatRange } from './format';
+import { formatLongDate, formatRange } from './format';
 
 export interface SubmitFailure {
   formError?: string;
@@ -52,16 +52,32 @@ export function describeSubmitError(error: unknown, context: Context): SubmitFai
   }
 }
 
-export function describeDeleteError(error: unknown, booking: Booking): string {
-  const reason = error instanceof ApiError ? error.message : 'Попробуйте ещё раз';
-  const unsure =
-    error instanceof ApiError && error.info.kind === 'network'
-      ? '. Бронь могла удалиться: сверьтесь со списком'
-      : '';
-  return `Не удалось удалить бронь ${formatRange(booking)}. ${reason}${unsure}`;
+/** Время брони; с датой, если на экране другой день. */
+export function bookingLabel(booking: Booking, shownDate: string): string {
+  const range = formatRange(booking);
+  return booking.date === shownDate ? range : `${range}, ${formatLongDate(booking.date)}`;
 }
 
-export function describeAlreadyDeleted(booking: Booking, listFailed: boolean): string {
+export function describeDeleteError(
+  error: unknown,
+  booking: Booking,
+  shownDate = booking.date,
+): string {
+  let reason = 'Попробуйте ещё раз';
+  if (error instanceof ApiError) {
+    const { info } = error;
+    // У отказа по правилам общий message («проверьте данные») к удалению не подходит.
+    reason = (info.kind === 'validation' && info.formError) || error.message;
+    if (info.kind === 'network') reason += '. Бронь могла удалиться: сверьтесь со списком';
+  }
+  return `Не удалось удалить бронь ${bookingLabel(booking, shownDate)}. ${reason}`;
+}
+
+export function describeAlreadyDeleted(
+  booking: Booking,
+  listFailed: boolean,
+  shownDate = booking.date,
+): string {
   const list = listFailed ? 'Обновить список не удалось' : 'Список обновлён';
-  return `Брони ${formatRange(booking)} уже нет: её удалили раньше. ${list}`;
+  return `Брони ${bookingLabel(booking, shownDate)} уже нет: её удалили раньше. ${list}`;
 }

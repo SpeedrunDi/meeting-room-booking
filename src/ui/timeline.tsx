@@ -93,7 +93,7 @@ function BookingItem({ booking, now, busy, deletingId, deleteError, onEdit, onDe
             type="button"
             data-variant="danger"
             aria-label={`Удалить бронь ${range}`}
-            aria-disabled={busy || deleting}
+            aria-disabled={busy || deletingId !== undefined}
             onClick={() => onDelete(booking)}
           >
             {deleting ? 'Удаляем…' : 'Удалить'}

@@ -1,7 +1,8 @@
 import '@testing-library/jest-dom/vitest';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, configure, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http } from 'msw/http';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
 import { createQueryClient } from '../../api/query-client';
@@ -11,6 +12,9 @@ import { resetDemoState } from '../../mocks/demo-state';
 import { createHandlers } from '../../mocks/handlers';
 import { bookingStore } from '../../mocks/storage';
 import { App } from '../app';
+
+// Стандартной секунды под нагрузкой не хватает; на успешный прогон запас не влияет.
+configure({ asyncUtilTimeout: 5000 });
 
 export const TODAY = '2026-12-22';
 export const ongoing: Booking = {
@@ -103,6 +107,20 @@ export async function open() {
   const context = setup();
   await screen.findByRole('list');
   return context;
+}
+
+/** Придерживает ответы на запросы метода, пока тест их не отпустит. */
+export function holdResponses(method: 'post' | 'patch' | 'delete') {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  // Без возвращаемого ответа запрос уходит дальше, в обычный обработчик.
+  const wait = async () => {
+    await gate;
+  };
+  server.use(http[method]('*/api/bookings', wait), http[method]('*/api/bookings/:id', wait));
+  return release;
 }
 
 export const startSelect = () => screen.getByRole('combobox', { name: 'Начало' });

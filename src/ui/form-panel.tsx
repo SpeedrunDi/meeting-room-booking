@@ -3,6 +3,7 @@ import { isPastStart, MIN_DURATION, WORKDAY_END } from '../domain/booking-rules'
 import { toLocalDate } from '../domain/time';
 import { BookingForm, type BookingFormProps } from './booking-form';
 import styles from './booking-form.module.css';
+import { useFocusRescue } from './use-focus-rescue';
 
 type Props = Omit<BookingFormProps, 'headingRef'> & {
   sessionKey: number;
@@ -11,8 +12,11 @@ type Props = Omit<BookingFormProps, 'headingRef'> & {
 };
 
 export function FormPanel({ sessionKey, notice, headingRef, ...props }: Props) {
+  // Здесь, а не в форме: сама форма при смене сеанса размонтируется.
+  const focusRescue = useFocusRescue(headingRef);
+
   return (
-    <section className={styles.panel} aria-labelledby="form-title">
+    <section className={styles.panel} aria-labelledby="form-title" {...focusRescue}>
       <h2 id="form-title" ref={headingRef} tabIndex={-1}>
         {props.editing ? 'Изменение брони' : 'Новая бронь'}
       </h2>

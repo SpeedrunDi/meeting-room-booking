@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, renderHook, waitFor } from '@testing-library/react';
+import { cleanup, configure, renderHook, waitFor } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw/http';
 import { setupServer } from 'msw/node';
 import type { ReactNode } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { useBookings, useCreateBooking, useDeleteBooking, useUpdateBooking } from './hooks';
 import { createQueryClient } from './query-client';
+
+// Под нагрузкой стандартной секунды не хватает.
+configure({ asyncUtilTimeout: 5000 });
 
 const date = '2026-12-23';
 const draft = { date, start: '10:00', end: '11:00' };
@@ -21,6 +25,7 @@ afterAll(() => server.close());
 afterEach(() => {
   cleanup();
   server.resetHandlers();
+  onlineManager.setOnline(true);
   requests = [];
 });
 
@@ -59,6 +64,19 @@ describe('хуки', () => {
     result.current.action.mutate(draft);
     await waitFor(() => expect(result.current.action.isError).toBe(true));
     expect(requests).toEqual(expected);
+  });
+
+  it('без сети по мнению браузера запросы всё равно уходят, а не встают на паузу', async () => {
+    server.use(
+      http.get('*/api/bookings', () => HttpResponse.error()),
+      http.post('*/api/bookings', () => HttpResponse.error()),
+    );
+    onlineManager.setOnline(false);
+    const { result } = setup(useCreateBooking);
+    await waitFor(() => expect(result.current.list.isError).toBe(true));
+    result.current.action.mutate(draft);
+    await waitFor(() => expect(result.current.action.isError).toBe(true));
+    expect(requests).toContain('POST');
   });
 
   it('после 404 при правке список перезапрашивается', async () => {

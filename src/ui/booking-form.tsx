@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useController, useForm, useWatch } from 'react-hook-form';
 import { useCreateBooking, useUpdateBooking } from '../api/hooks';
 import { getStatus, isPastStart } from '../domain/booking-rules';
@@ -11,7 +11,9 @@ import { createResolver, pickEnd, toDraft, type FormValues } from './form-values
 import { formatRange } from './format';
 import { describeSubmitError, isNotFound } from './submit-errors';
 import { TimeSelect } from './time-select';
+import { useBookingSync } from './use-booking-sync';
 import { useFocusRescue } from './use-focus-rescue';
+import { useFormFocus } from './use-form-focus';
 
 export interface BookingFormProps {
   date: string;
@@ -25,13 +27,13 @@ export interface BookingFormProps {
   defaultValues: FormValues;
   focusOnOpen: boolean;
   headingRef: RefObject<HTMLHeadingElement | null>;
-  onValuesChange: (values: FormValues) => void;
+  onValuesChange: (values: FormValues, base: FormValues) => void;
   onSavingChange: (saving: boolean) => void;
   onSaved: (message: string) => void;
   onCancel: () => void;
 }
 
-export function BookingForm(props: BookingFormProps) {
+export function BookingForm({ headingRef, ...props }: BookingFormProps) {
   const { date, now, bookings, loading, defaultValues, onValuesChange } = props;
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -57,55 +59,30 @@ export function BookingForm(props: BookingFormProps) {
   const title = useWatch({ control, name: 'title' });
   const { errors, isSubmitting, submitCount } = formState;
 
-  // Бронь началась во время правки: введённые начало и название возвращаются к сохранённым.
-  const [reverted, setReverted] = useState(false);
-  const changedLocked =
-    startField.value !== defaultValues.start || title !== defaultValues.title;
-  if (ongoing && changedLocked && !reverted) setReverted(true);
-  const savedStart = props.editing?.start ?? '';
-  const savedTitle = props.editing?.title ?? '';
-  useLayoutEffect(() => {
-    if (!reverted) return;
-    setValue('start', savedStart);
-    setValue('title', savedTitle);
-    onValuesChange(getValues());
-  }, [reverted, savedStart, savedTitle, setValue, getValues, onValuesChange]);
-
-  // Заменить удалённую бронь на прошедшее время нельзя: время выбирают заново.
-  useEffect(() => {
-    const from = parseTime(getValues('start'));
-    if (!lost || from === null || !isPastStart(date, from, new Date())) return;
-    setValue('start', '');
-    setValue('end', '');
-  }, [lost, date, getValues, setValue]);
-
+  const sync = useBookingSync({
+    date,
+    booking: props.editing,
+    missing: props.missing,
+    lost,
+    ongoing,
+    defaultValues,
+    start: startField.value,
+    title,
+    getValues,
+    setValue,
+    onValuesChange,
+  });
   const create = useCreateBooking();
   const update = useUpdateBooking();
   const sending = useRef(false);
-  const formRef = useRef<HTMLFormElement>(null);
-  const startRef = useRef<HTMLSelectElement | null>(null);
-  const endRef = useRef<HTMLSelectElement | null>(null);
-  const focusRescue = useFocusRescue(props.headingRef);
+  const { formRef, startRef, endRef } = useFormFocus(props.focusOnOpen, submitCount);
 
-  const { focusOnOpen } = props;
-  useEffect(() => {
-    if (!focusOnOpen) return;
-    const target = startRef.current?.disabled ? endRef.current : startRef.current;
-    target?.focus();
-  }, [focusOnOpen]);
-
-  // После неудачной отправки: первое поле с ошибкой, иначе общее сообщение.
-  useEffect(() => {
-    if (submitCount === 0) return;
-    const target =
-      formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)') ??
-      formRef.current?.querySelector<HTMLElement>('[data-form-error]');
-    target?.focus();
-  }, [submitCount]);
+  // Поле может стать disabled при перерисовке одной только формы: FormPanel этого не увидит.
+  const focusRescue = useFocusRescue(headingRef);
 
   if (status === 'finished') {
     return (
-      <div className={styles.form} {...focusRescue}>
+      <div className={styles.form}>
         <p>Бронь завершена: доступен только просмотр.</p>
         <button type="button" onClick={props.onCancel}>
           Закрыть
@@ -114,6 +91,7 @@ export function BookingForm(props: BookingFormProps) {
     );
   }
 
+  const titleField = register('title');
   const context = { date, bookings, now, editing };
   const start = ongoing ? editing!.start : startField.value;
   const startOptions = getStartOptions(context);
@@ -122,11 +100,12 @@ export function BookingForm(props: BookingFormProps) {
   const changed = () => {
     clearErrors();
     setFailure(null);
-    onValuesChange(getValues());
+    sync.reportValues();
   };
 
   const changeStart = (value: string) => {
     startField.onChange(value);
+    sync.markLockedEdit();
     setValue('end', pickEnd(getValues('end'), getEndOptions(value, context)));
     changed();
   };
@@ -138,12 +117,13 @@ export function BookingForm(props: BookingFormProps) {
     const draft = toDraft(values, date, editing, new Date());
     try {
       if (editing) {
-        const changes = ongoing ? { end: draft.end } : draft;
-        await update.mutateAsync({ id: editing.id, date, changes });
-        props.onSaved(`Изменения сохранены: ${formatRange(draft)}`);
+        const changes = sync.changedSince(draft);
+        // Время берём из ответа: нетронутое в черновике могло измениться на сервере.
+        const saved = await update.mutateAsync({ id: editing.id, date, changes });
+        props.onSaved(`Изменения сохранены: ${formatRange(saved)}`);
       } else {
-        await create.mutateAsync(draft);
-        props.onSaved(`Бронь создана: ${formatRange(draft)}`);
+        const saved = await create.mutateAsync(draft);
+        props.onSaved(`Бронь создана: ${formatRange(saved)}`);
       }
     } catch (error) {
       if (editing && isNotFound(error)) setNotFound(true);
@@ -168,7 +148,7 @@ export function BookingForm(props: BookingFormProps) {
   const formError = errors.form?.message ?? described?.formError;
   const hasFieldErrors = Object.values(fieldErrors).some(Boolean);
   const timeCleared =
-    lost && startField.value === '' && isPastStart(date, parseTime(savedStart) ?? 0, now);
+    lost && startField.value === '' && isPastStart(date, parseTime(props.editing?.start ?? '') ?? 0, now);
   const unavailable = isSubmitting || loading;
 
   return (
@@ -192,7 +172,7 @@ export function BookingForm(props: BookingFormProps) {
         lostOnSubmit={notFound}
         timeCleared={timeCleared}
         ongoing={ongoing}
-        reverted={reverted}
+        reverted={sync.reverted}
         formError={formError}
         hasFieldErrors={hasFieldErrors}
       />
@@ -233,7 +213,12 @@ export function BookingForm(props: BookingFormProps) {
           readOnly={ongoing || isSubmitting}
           aria-invalid={fieldErrors.title ? true : undefined}
           aria-describedby={fieldErrors.title ? 'booking-title-error' : undefined}
-          {...register('title', { onChange: changed })}
+          {...titleField}
+          onChange={(event) => {
+            void titleField.onChange(event);
+            sync.markLockedEdit();
+            changed();
+          }}
         />
         {fieldErrors.title && (
           <p id="booking-title-error" className={styles.error}>

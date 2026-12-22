@@ -2,15 +2,14 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { setDemoState } from '../../mocks/demo-state';
-import { createHandlers } from '../../mocks/handlers';
 import { bookingStore } from '../../mocks/storage';
 import {
   button,
   endSelect,
+  holdResponses,
   open,
   passTime,
   sent,
-  server,
   setTime,
   startSelect,
   titleInput,
@@ -74,11 +73,12 @@ describe('форма', () => {
   });
 
   it('двойной клик даёт один POST', async () => {
-    server.use(...createHandlers({ delayMs: 50 }));
+    const release = holdResponses('post');
     const { user } = await open();
     await user.selectOptions(startSelect(), '16:00');
     await user.dblClick(button('Забронировать'));
     expect(button('Сохраняем…')).toHaveAttribute('aria-disabled', 'true');
+    release();
     await screen.findByText('Бронь создана: 16:00–16:30');
     expect(sent('POST')).toHaveLength(1);
   });

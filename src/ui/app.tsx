@@ -32,10 +32,8 @@ export function App({ demoPanel }: { demoPanel?: ReactNode }) {
 
   const list = useBookings(date);
   const bookings = list.data ?? [];
-  const deletion = useDeletion(list.isError, (booking) => {
-    form.closeEditing(booking.id);
-    dayHeading.current?.focus();
-  });
+  // Фокус после удаления не трогаем: если он был на исчезнувшем, его подхватит useFocusRescue.
+  const deletion = useDeletion(list.isError, date, (booking) => form.closeEditing(booking.id));
 
   // Свежая версия из списка; если брони там уже нет, остаётся снимок на момент открытия.
   const found = bookings.find((booking) => booking.id === session.editing?.id);
@@ -50,6 +48,9 @@ export function App({ demoPanel }: { demoPanel?: ReactNode }) {
     form.open(next);
     setNotice('');
   };
+
+  const openEmpty = () =>
+    openSession(() => ({ defaults: EMPTY_VALUES, focusOnOpen: false }));
 
   /** Уход из правки с несохранёнными изменениями требует подтверждения. */
   const leaveForm = (action: () => void) => {
@@ -66,25 +67,31 @@ export function App({ demoPanel }: { demoPanel?: ReactNode }) {
 
   const changeDate = (next: string) => {
     if (next === date) return;
+    // Запоминаем до диалога: то, что завершится при открытом диалоге, пользователь ещё не видел.
+    const seen = deletion.result;
     leaveForm(() => {
       setDate(next);
-      deletion.reset();
-      openSession({ defaults: { ...EMPTY_VALUES, title: form.keptTitle() }, focusOnOpen: false });
+      deletion.dismiss(seen);
+      openSession((title) => ({ defaults: { ...EMPTY_VALUES, title }, focusOnOpen: false }));
     });
   };
 
   const pickRange = (range: TimeRange) =>
     leaveForm(() =>
-      openSession({ defaults: { ...range, title: form.keptTitle() }, focusOnOpen: true }),
+      openSession((title) => ({ defaults: { ...range, title }, focusOnOpen: true })),
     );
 
   const edit = (booking: Booking) =>
     leaveForm(() =>
-      openSession({ editing: booking, defaults: toFormValues(booking), focusOnOpen: true }),
+      openSession(() => ({
+        editing: booking,
+        defaults: toFormValues(booking),
+        focusOnOpen: true,
+      })),
     );
 
   const askDelete = (booking: Booking) => {
-    if (saving || deletion.pendingId === booking.id) return;
+    if (saving || deletion.pendingId) return;
     setConfirmation({
       title: 'Удалить бронь?',
       text: `${formatRange(booking)}, ${booking.title ?? 'без названия'}`,
@@ -161,12 +168,12 @@ export function App({ demoPanel }: { demoPanel?: ReactNode }) {
             onValuesChange={form.rememberValues}
             onSavingChange={setSaving}
             onSaved={(message) => {
-              openSession({ defaults: EMPTY_VALUES, focusOnOpen: false });
+              openEmpty();
               setNotice(message);
               formHeading.current?.focus();
             }}
             onCancel={() => {
-              openSession({ defaults: EMPTY_VALUES, focusOnOpen: false });
+              openEmpty();
               formHeading.current?.focus();
             }}
           />

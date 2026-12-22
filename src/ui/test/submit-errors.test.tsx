@@ -3,12 +3,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it } from 'vitest';
 import { setDemoState } from '../../mocks/demo-state';
-import { createHandlers } from '../../mocks/handlers';
 import {
   button,
   dialog,
   endSelect,
   heading,
+  holdResponses,
   open,
   sent,
   server,
@@ -150,7 +150,7 @@ describe('сеть и 500', () => {
 
 describe('во время отправки', () => {
   it('нельзя уйти из сеанса, кнопки не теряют фокус', async () => {
-    server.use(...createHandlers({ delayMs: 80 }));
+    const release = holdResponses('patch');
     const { user } = await open();
     await user.click(button('Изменить брони 15:00–16:00'));
     await user.click(button('Сохранить'));
@@ -162,6 +162,7 @@ describe('во время отправки', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Дата')).toHaveValue('2026-12-22');
     expect(heading('Изменение брони')).toBeInTheDocument();
+    release();
     expect(await screen.findByText('Изменения сохранены: 15:00–16:00')).toBeInTheDocument();
   });
 });

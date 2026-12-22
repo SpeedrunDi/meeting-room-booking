@@ -112,6 +112,11 @@ describe('ошибки', () => {
     expect(info.kind).toBe('validation');
   });
 
+  it('422 раньше 409 и при правке', async () => {
+    const info = await failure(updateBooking('a', { start: '11:00', end: '13:30' }));
+    expect(info.kind).toBe('validation');
+  });
+
   it.each([
     ['битый JSON', '{'],
     ['неверные типы', JSON.stringify({ ...draft, start: 14 })],

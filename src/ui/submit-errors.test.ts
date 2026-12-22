@@ -57,6 +57,16 @@ describe('ошибки удаления', () => {
     );
   });
 
+  it.each([
+    ['формы', 'Бронь завершена', 'Бронь завершена'],
+    ['сообщение, если общей ошибки нет', undefined, 'Сообщение'],
+  ])('422 на удаление: ошибка %s', (_name, formError, expected) => {
+    const error = apiError({ kind: 'validation', fieldErrors: {}, formError });
+    expect(describeDeleteError(error, booking)).toBe(
+      `Не удалось удалить бронь 14:00–14:30. ${expected}`,
+    );
+  });
+
   it('уже удалённая бронь', () => {
     expect(describeAlreadyDeleted(booking, false)).toBe(
       'Брони 14:00–14:30 уже нет: её удалили раньше. Список обновлён',

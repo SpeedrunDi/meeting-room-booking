@@ -65,6 +65,19 @@ export function createResolver(
   };
 }
 
+/**
+ * Поля для PATCH: только отличающиеся от base. Остальное мог поменять кто-то другой,
+ * и затирать это нельзя. Пустое название — это ''.
+ */
+export function changedFields(draft: BookingDraft, base: FormValues): Partial<BookingDraft> {
+  const changes: Partial<BookingDraft> = {};
+  for (const name of ['start', 'end', 'title'] as const) {
+    const value = draft[name] ?? '';
+    if (value !== base[name]) changes[name] = value;
+  }
+  return changes;
+}
+
 /** Конец после смены начала: прежний, если годится по длительности, иначе ближайший доступный. */
 export function pickEnd(end: string, options: TimeOption[]): string {
   if (options.some((option) => option.value === end)) return end;
